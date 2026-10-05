@@ -1,5 +1,6 @@
 import { useEffect, useState, type InputHTMLAttributes } from 'react'
 import { cn } from '@/lib/utils'
+import { parseLocaleNumber as parseValue } from '@/utils/parse-number'
 
 interface NumberInputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange'> {
@@ -18,34 +19,16 @@ function formatValue(value: number): string {
   return displayFormatter.format(value)
 }
 
-function parseValue(raw: string): number | null {
-  const trimmed = raw.trim()
-  if (!trimmed) return null
+// Odaktayken binlik ayırıcısız gösterilir; "1.234" gibi bir taslak ondalık sanılmasın.
+const editFormatter = new Intl.NumberFormat('tr-TR', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 10,
+  useGrouping: false,
+})
 
-  if (trimmed.includes(',') && trimmed.includes('.')) {
-    const normalized = trimmed.replace(/\./g, '').replace(',', '.')
-    const parsed = Number(normalized)
-    return Number.isFinite(parsed) ? parsed : null
-  }
-
-  if (trimmed.includes(',')) {
-    const parsed = Number(trimmed.replace(',', '.'))
-    return Number.isFinite(parsed) ? parsed : null
-  }
-
-  const dotCount = (trimmed.match(/\./g) ?? []).length
-  if (dotCount > 1) {
-    const parsed = Number(trimmed.replace(/\./g, ''))
-    return Number.isFinite(parsed) ? parsed : null
-  }
-
-  if (dotCount === 1 && /^\d{1,3}\.\d{3}$/.test(trimmed)) {
-    const parsed = Number(trimmed.replace('.', ''))
-    return Number.isFinite(parsed) ? parsed : null
-  }
-
-  const parsed = Number(trimmed)
-  return Number.isFinite(parsed) ? parsed : null
+function formatEditableValue(value: number): string {
+  if (!Number.isFinite(value)) return ''
+  return editFormatter.format(value)
 }
 
 export function NumberInput({
@@ -75,6 +58,7 @@ export function NumberInput({
       className={cn(className)}
       onFocus={(event) => {
         setIsFocused(true)
+        setDraft(formatEditableValue(value))
         onFocus?.(event)
       }}
       onBlur={(event) => {

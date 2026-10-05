@@ -1,4 +1,5 @@
 import type { RepresentativeSuccessRecord, RepresentativeSuccessWeights } from '@/types/team'
+import { parseLocaleNumber } from '@/utils/parse-number'
 
 export const CSAT_EFFECTIVE_YEAR = 2026
 export const CSAT_EFFECTIVE_MONTH = 3
@@ -20,8 +21,7 @@ export interface RepresentativeDerivedMetrics {
 
 function toNumber(value: string | number): number {
   if (typeof value === 'number') return Number.isFinite(value) ? value : 0
-  const parsed = Number(value.replace(',', '.').trim())
-  return Number.isFinite(parsed) ? parsed : 0
+  return parseLocaleNumber(value) ?? 0
 }
 
 function normalizeForKey(value: string): string {

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { CohortMatrix } from '@/types/cohort'
+import { parseLocaleNumber } from '@/utils/parse-number'
 
 interface CohortHeatmapEditorProps {
   data: CohortMatrix
@@ -22,20 +23,13 @@ function parseSmartNumber(raw: string): number {
   if (!trimmed) return 0
 
   const match = trimmed.match(/^([0-9.,\s]+)\s*([a-zA-Z])?$/)
-  if (!match) {
-    const normalized = trimmed.replace(',', '.')
-    const parsed = Number(normalized)
-    return Number.isFinite(parsed) ? parsed : 0
-  }
+  if (!match) return parseLocaleNumber(trimmed) ?? 0
 
   const numPart = match[1].replace(/\s/g, '')
   const suffix = match[2] ?? ''
 
-  const normalized = numPart.includes(',') && numPart.includes('.')
-    ? numPart.replace(/\./g, '').replace(',', '.')
-    : numPart.replace(',', '.')
-  const parsed = Number(normalized)
-  if (!Number.isFinite(parsed)) return 0
+  const parsed = parseLocaleNumber(numPart)
+  if (parsed === null) return 0
 
   const multiplier = SUFFIX_MULTIPLIERS[suffix] ?? 1
   return parsed * multiplier

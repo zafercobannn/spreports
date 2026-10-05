@@ -65,6 +65,19 @@ function formatPercent(value: number): string {
   return `%${value.toFixed(2)}`
 }
 
+/**
+ * nivo bar datum'undaki falsy alanları (0 dahil) siler; oran/değer 0 olan dönemde alan
+ * `undefined` gelir. Okurken 0'a düşür ki `toFixed` patlamasın.
+ */
+function readBarValues(datum: ComparisonBarDatum, isPrevious: boolean): { raw: number; share: number } {
+  const raw = isPrevious ? datum.previousRaw : datum.currentRaw
+  const share = isPrevious ? datum.previousShare : datum.currentShare
+  return {
+    raw: Number.isFinite(raw) ? raw : 0,
+    share: Number.isFinite(share) ? share : 0,
+  }
+}
+
 const SHARE_KEYS: Record<string, { prev: keyof ManualShares; curr: keyof ManualShares }> = {
   'sp-gpv': { prev: 'previousGpvShare', curr: 'currentGpvShare' },
   shikas: { prev: 'previousShikasShare', curr: 'currentShikasShare' },
@@ -98,7 +111,7 @@ function createValueLabelLayer(): (props: BarCustomLayerProps<ComparisonBarDatum
       {bars.map((bar) => {
         const datum = bar.data.data as ComparisonBarDatum
         const isPrevious = String(bar.data.id) === 'previous'
-        const rawValue = isPrevious ? datum.previousRaw : datum.currentRaw
+        const { raw: rawValue } = readBarValues(datum, isPrevious)
         const label = formatComparisonValue(rawValue, datum.valueType)
 
         return (
@@ -127,7 +140,7 @@ function createShareLabelLayer(): (props: BarCustomLayerProps<ComparisonBarDatum
 
         const datum = bar.data.data as ComparisonBarDatum
         const isPrevious = String(bar.data.id) === 'previous'
-        const shareValue = isPrevious ? datum.previousShare : datum.currentShare
+        const { share: shareValue } = readBarValues(datum, isPrevious)
 
         return (
           <text
@@ -370,8 +383,7 @@ export function MonthlyComparisonTab() {
                 tooltip={({ id, color, data }) => {
                   const row = data as unknown as ComparisonBarDatum
                   const isPrevious = id === 'previous'
-                  const rawValue = isPrevious ? row.previousRaw : row.currentRaw
-                  const shareValue = isPrevious ? row.previousShare : row.currentShare
+                  const { raw: rawValue, share: shareValue } = readBarValues(row, isPrevious)
                   const legendLabel = isPrevious ? previousLabel : currentLabel
 
                   return (
